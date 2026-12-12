@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: lab
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  service1:
+    build: ./service
+    image: lab7-service
+    environment:
+      INSTANCE_ID: service-1
+      PORT: "5001"
+      DATABASE_URL: postgresql://lab:lab@postgres:5432/lab
+      COUNTER_STORAGE: ${COUNTER_STORAGE:-db}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  service2:
+    build: ./service
+    image: lab7-service
+    environment:
+      INSTANCE_ID: service-2
+      PORT: "5002"
+      DATABASE_URL: postgresql://lab:lab@postgres:5432/lab
+      COUNTER_STORAGE: ${COUNTER_STORAGE:-db}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  service3:
+    build: ./service
+    image: lab7-service
+    environment:
+      INSTANCE_ID: service-3
+      PORT: "5003"
+      DATABASE_URL: postgresql://lab:lab@postgres:5432/lab
+      COUNTER_STORAGE: ${COUNTER_STORAGE:-db}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  balancer:
+    build: ./balancer
+    environment:
+      INSTANCES: service1:5001,service2:5002,service3:5003
+      PORT: "8000"
+    depends_on:
+      - service1
+      - service2
+      - service3
+    ports:
+      - "8000:8000"
+
+volumes:
+  postgres_data:
